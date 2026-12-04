@@ -1,6 +1,6 @@
 # Guide pas à pas : projet final, jeu C (Taiwanese Bankruptcy)
 
-Le code est prêt dans `bankruptcy_mlops/`. Il a été testé de bout en bout (MLflow 3.18, scikit-learn 1.9.1).
+Le code est à la racine du dépôt `Pipeline_MLOps/`. Il a été testé de bout en bout (MLflow 3.18, scikit-learn 1.9.1).
 Il reste à le faire tourner sur la machine pilote avec **votre** DagsHub, puis à faire les captures et la vidéo.
 
 ## 0. Ce qui a été modifié par rapport au TP 3
@@ -17,7 +17,7 @@ Il reste à le faire tourner sur la machine pilote avec **votre** DagsHub, puis 
 
 ## 1. Mise en place (machine pilote)
 1. Sur DagsHub : créer le dépôt **public** `bankruptcy-mlops`.
-2. `cd bankruptcy_mlops` puis `cp .env.example .env` : remplacer `<utilisateur>` et `<token>` (sans guillemets ni espaces).
+2. À la racine du dépôt : `cp .env.example .env` : remplacer `<utilisateur>` et `<token>` (sans guillemets ni espaces).
 3. Vérifier que `data/taiwan_bankruptcy.csv` est présent (il l'est déjà).
 4. **Libérer le port 8080** : l'ancien Airflow `tp-airflow` tourne encore → `docker stop $(docker ps -q)`.
    Si Docker Desktop affiche des erreurs « 500 Internal Server Error » : quitter Docker Desktop, le relancer.
@@ -51,7 +51,7 @@ Dans MLflow : expérience `bankruptcy`, cocher les 2 runs puis **Compare**.
 Pourquoi le 2ᵉ lancement ne crée pas de version : mêmes données, même découpage (`random_state=42`) et même
 algorithme, donc le challenger a exactement le même recall que le champion. La règle est « strictement meilleur » (`>`).
 
-## 4. Captures (dossier `bankruptcy_mlops/captures/`)
+## 4. Captures (dossier `captures/`)
 01_airflow_graph.png · 02_airflow_log_1.png (register, lancement 1) · 03_airflow_log_2.png (lancement 2) ·
 04_airflow_declencher.png (formulaire avec raw_file + liste model) · 05_mlflow_experience.png · 06_mlflow_compare.png ·
 07_mlflow_champion.png (Models → bankruptcy-model, alias champion) · 08_bonus_monitoring.png (expérience bankruptcy-monitoring, Compare sur drift_score) ·
