@@ -1,4 +1,4 @@
-# Groupe X – Taiwanese Bankruptcy Prediction (jeu C)
+# Taiwanese Bankruptcy Prediction (jeu C)
 
 **Membres et rôles :** _(à compléter)_
 - Données : … · Modèle et MLflow : … · Orchestration : … · Qualité et rendu : … · Bonus : …
@@ -78,7 +78,7 @@ variables valent jusqu'à 10 milliards, d'autres sont entre 0 et 1). Seul `class
 01 Graph du DAG · 02 / 03 logs de `register_if_better` (lancements 1 et 2) · 04 formulaire Déclencher ·
 05 expérience `bankruptcy` · 06 Compare des 2 runs · 07 `bankruptcy-model` alias `champion` ·
 08 / 09 / 09b bonus monitoring (Compare `drift_score`, Graph avec tâches ignorées, log du lot de crise) ·
-10 / 10b bonus liste déroulante `model` et log du lancement `rf` · 11 bonus application Streamlit.
+10 / 10b bonus liste déroulante `model` et log du lancement `rf` · 11 bonus application Streamlit · 12 GitHub Actions (4 jobs verts).
 
 ## Lancer le projet (machine pilote)
 ```bash
