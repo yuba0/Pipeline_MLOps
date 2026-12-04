@@ -1,0 +1,9 @@
+# Mêmes versions que l'image Airflow : le modèle doit être relu avec le scikit-learn qui l'a entraîné
+mlflow==3.18.0
+scikit-learn==1.9.1
+python-dotenv==1.2.4
+streamlit
+numpy==2.5.4
+pandas==3.1.0
+psutil==7.2.2
+rich==15.0.0

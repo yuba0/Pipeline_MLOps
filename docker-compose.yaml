@@ -77,10 +77,8 @@ x-airflow-common:
     _PIP_ADDITIONAL_REQUIREMENTS: ${_PIP_ADDITIONAL_REQUIREMENTS:-}
     # The following line can be used to set a custom config file, stored in the local config folder
     AIRFLOW_CONFIG: '/opt/airflow/config/airflow.cfg'
-    # --- TP3 : connexion à MLflow (DagsHub), valeurs lues dans le fichier .env ---
-    MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI}
-    MLFLOW_TRACKING_USERNAME: ${MLFLOW_TRACKING_USERNAME}
-    MLFLOW_TRACKING_PASSWORD: ${MLFLOW_TRACKING_PASSWORD}
+    # --- Connexion au serveur MLflow du projet (service « mlflow » ci-dessous) ---
+    MLFLOW_TRACKING_URI: http://mlflow:5000
     GIT_PYTHON_REFRESH: quiet   # pas de Git dans le conteneur : évite un avertissement de MLflow
   volumes:
     - ${AIRFLOW_PROJ_DIR:-.}/dags:/opt/airflow/dags
@@ -97,8 +95,31 @@ x-airflow-common:
       condition: service_healthy
     postgres:
       condition: service_healthy
+    mlflow:
+      condition: service_healthy
 
 services:
+  # Serveur MLflow du projet : runs, métriques et Model Registry (interface : http://localhost:5001)
+  # Base SQLite + artefacts dans le volume mlflow-data : tout est conservé entre deux redémarrages.
+  mlflow:
+    image: bankruptcy-airflow-mlflow:3.4.0
+    entrypoint: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000",
+                 "--backend-store-uri", "sqlite:////mlflow/mlflow.db",
+                 "--artifacts-destination", "/mlflow/artifacts",
+                 "--serve-artifacts", "--allowed-hosts", "*"]
+    user: "0:0"
+    ports:
+      - "5001:5000"     # 5001 côté Mac : le port 5000 est pris par le récepteur AirPlay
+    volumes:
+      - mlflow-data:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: always
+
   postgres:
     image: postgres:16
     environment:
@@ -342,5 +363,23 @@ services:
       airflow-init:
         condition: service_completed_successfully
 
+  # Bonus 2 : application Streamlit qui sert le modèle champion (http://localhost:8501)
+  streamlit:
+    build: ./app
+    image: bankruptcy-streamlit:1.0
+    ports:
+      - "8501:8501"
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      GIT_PYTHON_REFRESH: quiet
+      DATA_DIR: /app/data
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    volumes:
+      - ${AIRFLOW_PROJ_DIR:-.}/data:/app/data:ro
+    restart: always
+
 volumes:
   postgres-db-volume:
+  mlflow-data:

@@ -4,8 +4,10 @@
 - Données : … · Modèle et MLflow : … · Orchestration : … · Qualité et rendu : … · Bonus : …
 
 **Lien de la vidéo :** …
-**Lien du code (DagsHub ou GitHub) :** https://dagshub.com/&lt;utilisateur&gt;/bankruptcy-mlops
-**Lien de l'interface MLflow (DagsHub) :** https://dagshub.com/&lt;utilisateur&gt;/bankruptcy-mlops.mlflow
+**Lien du code (GitHub) :** https://github.com/yuba0/Pipeline_MLOps
+**Intégration continue (GitHub Actions) :** https://github.com/yuba0/Pipeline_MLOps/actions
+**Interface MLflow :** serveur MLflow du projet, service `mlflow` du `docker-compose` → http://localhost:5001
+(consigne mise à jour : tout sur GitHub, sans DagsHub ; les captures 05 à 08 montrent l'interface MLflow).
 
 Pipeline Airflow `bankruptcy_pipeline` : `prepare_data → train → register_if_better`.
 Expérience MLflow `bankruptcy`, modèle `bankruptcy-model` (alias `champion`).
@@ -49,7 +51,14 @@ variables valent jusqu'à 10 milliards, d'autres sont entre 0 et 1). Seul `class
    Lots fabriqués par `scripts/simulate_batch.py` : `lot_normal.csv` (4 000 entreprises tirées au hasard)
    et `lot_crise.csv` (ROA −30 %, endettement +30 %, plus de faillites chez les plus endettées).
    Résultats : lot normal, `drift_score = 0.022` (< 0,2), donc `train` et `register_if_better` ignorées. Lot de crise : `drift_score = 5.798` (variable `Liability to Equity`, puis les trois ROA), taux de faillite du lot 5,7 %, donc réentraînement. L'ancien champion, évalué sur les données de crise, tombe à un recall de 0,014. Le challenger (recall 0,797) devient la version 2. Ordre des lancements : lot normal **avant** lot de crise, car la référence devient le lot de crise après l'entraînement.
-2. **Choisir le modèle au lancement** : paramètre `model` (liste déroulante `logreg` / `rf`) dans le formulaire
+2. **Application Streamlit avec le champion** (`app/app.py`, service `streamlit` du docker-compose, http://localhost:8501) :
+   l'application charge `models:/bankruptcy-model@champion` depuis le Registry (aucun fichier de modèle copié),
+   affiche la version servie (2), son recall au test (0,797) et son algorithme, puis prédit sur un échantillon
+   d'entreprises tiré de `data/` (ou d'un CSV déposé au format UCI) en comparant prédiction et réalité.
+   Quand le DAG promeut une nouvelle version, l'application la sert sans changer de code (cache d'une minute).
+   L'image a ses propres versions épinglées (mêmes `scikit-learn`, `numpy`, `pandas` que l'image Airflow) :
+   un modèle doit être relu avec les bibliothèques qui l'ont entraîné.
+3. **Choisir le modèle au lancement** : paramètre `model` (liste déroulante `logreg` / `rf`) dans le formulaire
    Déclencher, transmis à `train.py` par `--model {{ params.model }}`. Lancement avec `rf` : le RandomForest (200 arbres, profondeur 8, balanced) obtient un recall de 0,621 (meilleur f1 0,414 et meilleure AUC 0,947), mais un recall inférieur à celui du champion logreg (0,712) : `register_if_better` répond *« Le champion reste en service »*. La décision ne porte que sur la métrique choisie, le recall.
 
 ## Difficultés rencontrées et solutions
@@ -59,10 +68,21 @@ variables valent jusqu'à 10 milliards, d'autres sont entre 0 et 1). Seul `class
 - **Variable constante** (`Net Income Flag` vaut toujours 1) : écart-type nul, donc division par zéro dans le score de dérive.
   Les variables d'écart-type nul sont ignorées.
 - **Accuracy trompeuse** (97 % sans rien détecter) : choix du recall et de `class_weight=balanced`.
+- **Logs de `register_if_better` noyés** sous ~1 100 avertissements de dépréciation d'Airflow au chargement du champion :
+  filtre « INFO » dans l'onglet Journaux pour ne garder que les décisions. Les lignes « ERROR » de MLflow
+  (« Successfully registered model ») sont des messages d'information écrits sur la sortie d'erreur.
+- **Port 5000 occupé sur Mac** (récepteur AirPlay) : le serveur MLflow est publié sur le port 5001.
+- **Consigne passée de DagsHub à GitHub seul** : serveur MLflow ajouté au `docker-compose` (SQLite + artefacts dans un volume) et pipeline rejoué par GitHub Actions avec un MLflow jetable.
+
+## Captures (`captures/`)
+01 Graph du DAG · 02 / 03 logs de `register_if_better` (lancements 1 et 2) · 04 formulaire Déclencher ·
+05 expérience `bankruptcy` · 06 Compare des 2 runs · 07 `bankruptcy-model` alias `champion` ·
+08 / 09 / 09b bonus monitoring (Compare `drift_score`, Graph avec tâches ignorées, log du lot de crise) ·
+10 / 10b bonus liste déroulante `model` et log du lancement `rf` · 11 bonus application Streamlit.
 
 ## Lancer le projet (machine pilote)
 ```bash
-cp .env.example .env        # puis remplir l'adresse DagsHub bankruptcy-mlops, l'utilisateur et le token
+cp .env.example .env        # aucun identifiant à remplir : MLflow tourne dans le docker-compose
 # placer data/taiwan_bankruptcy.csv (data.csv de l'UCI, renommé)
 docker compose build
 docker compose up airflow-init
@@ -72,4 +92,13 @@ docker compose exec airflow-worker python scripts/prepare_data.py
 docker compose exec airflow-worker python scripts/train.py --model logreg --class_weight none
 docker compose exec airflow-worker python scripts/train.py --model logreg --class_weight balanced
 ```
-Airflow : http://localhost:8080 (airflow / airflow).
+Airflow : http://localhost:8080 (airflow / airflow) · MLflow : http://localhost:5001 · application Streamlit : http://localhost:8501.
+
+## Intégration continue (GitHub Actions)
+`.github/workflows/ci.yml` se lance à chaque `git push` (et à la main avec « Run workflow ») :
+1. **lint** : flake8 sur `dags/`, `scripts/`, `app/`, `tests/` ;
+2. **test-dags** : Airflow 3.4.0 installé, les 2 DAGs s'importent sans erreur, tâches, ordre et paramètres (`tests/test_dags.py`) ;
+3. **test-pipeline** : télécharge le fichier UCI et rejoue tout le pipeline avec un MLflow jetable (`tests/test_pipeline.py`) :
+   3,2 % de faillites, recall 0,182 → 0,712, version 1 champion, relance sans nouvelle version, `rf` refusé,
+   lot normal sans dérive, lot de crise → version 2 ;
+4. **docker** : construit l'image Airflow + MLflow et l'image Streamlit.

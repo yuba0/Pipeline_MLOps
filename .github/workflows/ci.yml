@@ -1,0 +1,108 @@
+# CI du projet bankruptcy : à chaque push, on vérifie le code, les DAGs et le pipeline ML complet.
+# MLflow tourne dans la CI avec une base SQLite jetable : aucun compte externe n'est nécessaire.
+name: CI pipeline MLOps
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:          # bouton « Run workflow » dans l'onglet Actions
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer flake8
+        run: pip install flake8
+
+      - name: Erreurs bloquantes
+        run: flake8 dags/ scripts/ app/ tests/ --select E9,F63,F7,F82 --show-source
+
+      - name: Style (non bloquant)
+        run: flake8 dags/ scripts/ app/ tests/ --max-line-length 120 --exit-zero
+
+  test-dags:
+    needs: lint
+    runs-on: ubuntu-latest
+    env:
+      AIRFLOW_VERSION: "3.4.0"
+      PYTHON_VERSION: "3.12"
+      AIRFLOW_HOME: ${{ github.workspace }}/airflow_home
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Installer Airflow et pytest
+        run: |
+          pip install "apache-airflow==${AIRFLOW_VERSION}" pytest \
+            --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-${AIRFLOW_VERSION}/constraints-${PYTHON_VERSION}.txt"
+
+      - name: Initialiser la base Airflow
+        run: airflow db migrate
+
+      - name: Tester les DAGs (import, tâches, ordre, paramètres)
+        run: pytest tests/test_dags.py -v
+
+  test-pipeline:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installer MLflow, scikit-learn et pytest (mêmes versions que l'image Docker)
+        run: pip install -r requirements.txt pytest
+
+      - name: Télécharger le jeu de données UCI (le CSV n'est pas dans Git)
+        run: |
+          curl -sSL -o /tmp/uci.zip "https://archive.ics.uci.edu/static/public/572/taiwanese+bankruptcy+prediction.zip"
+          unzip -o -q /tmp/uci.zip -d /tmp/uci
+          cp /tmp/uci/data.csv data/taiwan_bankruptcy.csv
+          wc -l data/taiwan_bankruptcy.csv
+
+      - name: Pipeline complet (préparer, 2 runs, champion / challenger, monitoring)
+        run: pytest tests/test_pipeline.py -v --junitxml=rapport-pipeline.xml
+
+      - name: Garder le rapport des tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-pipeline
+          path: rapport-pipeline.xml
+
+  docker:
+    needs: [test-dags, test-pipeline]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Construire l'image Airflow + MLflow
+        run: docker build -t bankruptcy-airflow-mlflow:3.4.0 .
+
+      - name: Construire l'image de l'application Streamlit
+        run: docker build -t bankruptcy-streamlit:1.0 app/
+
+      - name: Vérifier les versions installées dans l'image
+        run: |
+          docker run --rm --entrypoint python bankruptcy-airflow-mlflow:3.4.0 \
+            -c "import mlflow, sklearn; print('mlflow', mlflow.__version__, '| scikit-learn', sklearn.__version__)"

@@ -1,0 +1,8 @@
+# Bonus 2 : application Streamlit qui sert le modèle champion (comme au TP 1, image légère)
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app.py .
+EXPOSE 8501
+CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=8501"]
