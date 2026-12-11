@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- Slide de contribution : remplacer « Membre 1 »… et les pourcentages, puis ré-exporter en PDF (Cmd+P > Enregistrer en PDF, paysage) -->
+<html lang="fr"><head><meta charset="utf-8"><title>Contribution – Groupe X – Taiwanese Bankruptcy</title>
+<style>
+ @page{size:1600px 900px;margin:0}
+ body{margin:0;width:1600px;height:900px;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#1d2430;background:#fff}
+ .s{padding:56px 64px;box-sizing:border-box;height:100%;display:flex;flex-direction:column}
+ h1{margin:0;font-size:40px} .sub{color:#5a6577;font-size:20px;margin:8px 0 28px}
+ table{border-collapse:collapse;width:100%;font-size:18px}
+ th{text-align:left;background:#1d3557;color:#fff;padding:12px 14px;font-weight:600}
+ td{padding:12px 14px;border-bottom:1px solid #dde3ea;vertical-align:top;line-height:1.35}
+ tr:nth-child(even) td{background:#f5f7fa}
+ td.n{font-weight:700;white-space:nowrap} td.p{font-weight:700;text-align:right;font-size:22px;color:#1d3557}
+ code{font-family:Menlo,monospace;font-size:15px;background:#eef1f5;padding:1px 5px;border-radius:4px}
+ .f{margin-top:auto;color:#5a6577;font-size:16px}
+</style></head><body><div class="s">
+<h1>Contribution du groupe – Taiwanese Bankruptcy Prediction (jeu C)</h1>
+<div class="sub">Projet final MLOps · pipeline Airflow + MLflow · niveau 1 + bonus 1, 2 et 3</div>
+<table>
+<tr><th style="width:14%">Membre</th><th style="width:15%">Rôle</th><th>Ce qu'il a fait concrètement</th><th style="width:7%;text-align:right">Part</th></tr>
+<tr><td class="n">Yuba RAHALI</td><td>Données</td><td>Téléchargement UCI (<code>taiwan_bankruptcy.csv</code>), <code>prepare_data.py</code> (cible <code>Bankrupt?</code>, <code>str.strip()</code> des noms), contrôles, taux de faillite 3,2 %</td><td class="p">…%</td></tr>
+<tr><td class="n">Rym HADAM</td><td>Modèle et MLflow</td><td><code>train.py</code>, <code>register_if_better.py</code> (recall), 2 runs <code>none</code> / <code>balanced</code> comparés dans MLflow, choix de la métrique</td><td class="p">…%</td></tr>
+<tr><td class="n">Karima MAHI</td><td>Orchestration</td><td>Docker, <code>.env</code>, DAG <code>bankruptcy_pipeline</code> (3 tâches, paramètre <code>raw_file</code>), lancements champion / challenger</td><td class="p">…%</td></tr>
+<tr><td class="n">Bouchera MAROUF</td><td>Qualité et rendu</td><td>Captures 01 à 11, README, vidéo, slide de contribution</td><td class="p">…%</td></tr>
+<tr><td class="n">Younes ABDALLAOUI</td><td>Bonus</td><td>Monitoring : <code>check_drift.py</code>, <code>simulate_batch.py</code>, DAG <code>bankruptcy_monitoring</code> · liste déroulante <code>model</code> · application Streamlit <code>app/app.py</code></td><td class="p">…%</td></tr>
+</table>
+<div class="f">Liens : vidéo … · code … · GitHub : github.com/yuba0/Pipeline_MLOps (CI : onglet Actions)</div>
+</div></body></html>

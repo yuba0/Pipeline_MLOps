@@ -1,7 +1,8 @@
 # Guide pas à pas : projet final, jeu C (Taiwanese Bankruptcy)
 
 Le code est à la racine du dépôt `Pipeline_MLOps/`. Il a été testé de bout en bout (MLflow 3.18, scikit-learn 1.9.1).
-Il reste à le faire tourner sur la machine pilote avec **votre** DagsHub, puis à faire les captures et la vidéo.
+**Consigne mise à jour : tout sur GitHub, sans DagsHub.** MLflow tourne dans le `docker-compose` (service `mlflow`),
+le code est sur GitHub et GitHub Actions vérifie tout à chaque push. Il reste : compléter les noms, pousser, faire la vidéo.
 
 ## 0. Ce qui a été modifié par rapport au TP 3
 | Fichier | Changement |
@@ -13,11 +14,18 @@ Il reste à le faire tourner sur la machine pilote avec **votre** DagsHub, puis 
 | `scripts/simulate_batch.py` | lots `normal` / `crise` fabriqués à partir du fichier de faillites |
 | `dags/bankruptcy_pipeline.py` | DAG niveau 1 : 3 tâches + liste déroulante `model` (bonus 3) |
 | `dags/bankruptcy_monitoring.py` | DAG bonus 1 : avec `check_drift` (lancement manuel) |
-| `.env.example`, `docker-compose.yaml` | dépôt `bankruptcy-mlops`, nom de l'image |
+| `.env.example`, `docker-compose.yaml` | plus aucun identifiant ; services `mlflow` (http://localhost:5001) et `streamlit` |
+| `app/` (`app.py`, `Dockerfile`, `requirements.txt`) | bonus 2 : application Streamlit qui sert `bankruptcy-model@champion` (port 8501) |
+| `rendu/` | slide de contribution (HTML à compléter → PNG/PDF) et script de la vidéo |
+| `.github/workflows/ci.yml`, `tests/` | GitHub Actions : lint, tests des DAGs, pipeline complet rejoué, construction des images |
+
+**Déjà exécuté de bout en bout le 04/12** : tous les résultats ci-dessous ont été obtenus, captures 01 à 11 dans `captures/`.
+Les mêmes étapes sont rejouées automatiquement par GitHub Actions (`tests/test_pipeline.py`, 7 tests).
+Rappel de l'énoncé : 2 bonus maximum comptés (+4 points max) ; monitoring (2,5) + liste `model` (2) suffisent, Streamlit est en plus.
 
 ## 1. Mise en place (machine pilote)
-1. Sur DagsHub : créer le dépôt **public** `bankruptcy-mlops`.
-2. À la racine du dépôt : `cp .env.example .env` : remplacer `<utilisateur>` et `<token>` (sans guillemets ni espaces).
+1. Rien à créer en ligne pour MLflow : il tourne dans le `docker-compose`.
+2. À la racine du dépôt : `cp .env.example .env` (aucun identifiant à remplir).
 3. Vérifier que `data/taiwan_bankruptcy.csv` est présent (il l'est déjà).
 4. **Libérer le port 8080** : l'ancien Airflow `tp-airflow` tourne encore → `docker stop $(docker ps -q)`.
    Si Docker Desktop affiche des erreurs « 500 Internal Server Error » : quitter Docker Desktop, le relancer.
@@ -27,7 +35,7 @@ Il reste à le faire tourner sur la machine pilote avec **votre** DagsHub, puis 
    docker compose up -d
    docker compose exec airflow-worker python -c "import mlflow; print(mlflow.__version__, mlflow.get_tracking_uri())"
    ```
-   → `3.18.0 https://dagshub.com/<utilisateur>/bankruptcy-mlops.mlflow`
+   → `3.18.0 http://mlflow:5000` · interface MLflow sur http://localhost:5001
 
 ## 2. Les 2 runs à la main (étape 2)
 ```
@@ -55,7 +63,8 @@ algorithme, donc le challenger a exactement le même recall que le champion. La 
 01_airflow_graph.png · 02_airflow_log_1.png (register, lancement 1) · 03_airflow_log_2.png (lancement 2) ·
 04_airflow_declencher.png (formulaire avec raw_file + liste model) · 05_mlflow_experience.png · 06_mlflow_compare.png ·
 07_mlflow_champion.png (Models → bankruptcy-model, alias champion) · 08_bonus_monitoring.png (expérience bankruptcy-monitoring, Compare sur drift_score) ·
-09_bonus_monitoring_graph.png (graph avec tâches ignorées) · 10_bonus_liste_model.png (+ log rf)
+09_bonus_monitoring_graph.png (graph avec tâches ignorées) · 09b (log du lot de crise) · 10_bonus_liste_model.png · 10b (log rf) ·
+11_bonus_streamlit.png. Astuce : dans Journaux, filtre **INFO** pour masquer les ~1 100 avertissements de dépréciation.
 
 ## 5. Vidéo (5 à 8 min) : plan
 1. **Jeu de données** (1 min) : 6 819 entreprises, cible `Bankrupt?`, 3,2 % de faillites ; montrer `prepare_data.py` (cible, `str.strip()`).
@@ -76,5 +85,7 @@ algorithme, donc le challenger a exactement le même recall que le champion. La 
 
 ## 7. Rendu
 Zip `groupeX_bankruptcy.zip` avec `dags/`, `scripts/`, `captures/`, `README.md` (ni `.env` ni CSV),
-ou `git push` vers le dépôt DagsHub `bankruptcy-mlops` (le `.gitignore` exclut déjà `.env` et `data/*.csv`).
-Compléter dans le README : noms, liens vidéo / code / MLflow.
+ou `git push` vers GitHub `yuba0/Pipeline_MLOps` (le `.gitignore` exclut déjà `.env`, `data/*.csv` et `config/airflow.cfg`).
+Après le push : onglet **Actions** du dépôt → le workflow « CI pipeline MLOps » doit être vert (4 jobs).
+Une capture de cette page verte est une bonne preuve en plus (`12_github_actions.png`).
+Compléter dans le README : noms et lien de la vidéo.

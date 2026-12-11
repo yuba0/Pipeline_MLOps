@@ -1,9 +1,14 @@
 # Taiwanese Bankruptcy Prediction (jeu C)
 
-**Membres et rôles :** _(à compléter)_
-- Données : … · Modèle et MLflow : … · Orchestration : … · Qualité et rendu : … · Bonus : …
+**Membres et rôles :** 
+**Yuba RAHALI** Données
+**Rym HADDAM** Modele et MLflow
+**Karima MAHI** Orchestration
+**Bouchera MAROUF** Qualité et rendu
+**Younes ABDALLAOUI** Bonus
+- Données : jeu C (Taiwanese Bankruptcy)· Modèle et MLflow : MLflow · Orchestration : Airflow · Qualité et rendu : fait · Bonus : fait
 
-**Lien de la vidéo :** …
+**Lien de la vidéo :** https://drive.google.com/file/d/1DvfFWMcYoAoGjmUxwwGITX4rzt4WMp0F/view?usp=share_link
 **Lien du code (GitHub) :** https://github.com/yuba0/Pipeline_MLOps
 **Intégration continue (GitHub Actions) :** https://github.com/yuba0/Pipeline_MLOps/actions
 **Interface MLflow :** serveur MLflow du projet, service `mlflow` du `docker-compose` → http://localhost:5001
